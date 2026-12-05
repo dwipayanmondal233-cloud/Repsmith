@@ -269,7 +269,25 @@ class MainActivity : Activity() {
         )
         blp.setMargins(0, dp(4), 0, dp(10))
         btn.layoutParams = blp
-        root.addView(btn)
+root.addView(btn)
+
+        val hBtn = Button(this)
+        hBtn.text = "HISTORY"
+        hBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        hBtn.textSize = 16f
+        hBtn.setTextColor(Color.parseColor("#0A0F14"))
+        val hbg = GradientDrawable()
+        hbg.setColor(Color.parseColor(cCyan))
+        hbg.cornerRadius = dp(18).toFloat()
+        hBtn.background = hbg
+        hBtn.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+        )
+        hBtn.setOnClickListener {
+            saveAll()
+            startActivity(android.content.Intent(this@MainActivity, HistoryActivity::class.java))
+        }
+        root.addView(hBtn)
 
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER

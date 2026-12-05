@@ -49,6 +49,11 @@ class RunActivity : Activity() {
     private var finished = false
     private var sound = true
 
+    private val logged = ArrayList<LogEntry>()
+    private var saved = false
+    private var wTitle = ""
+    private var wMinutes = 0
+
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var tone: ToneGenerator? = null
@@ -172,6 +177,9 @@ class RunActivity : Activity() {
                 } else {
                     beep(500)
                     vibrate(300)
+                    if (s.kind == HOLD) {
+                        logged.add(LogEntry(s.name, s.seconds, true))
+                    }
                     next()
                 }
             }
@@ -182,16 +190,29 @@ class RunActivity : Activity() {
         show(idx + 1)
     }
 
+    private fun saveSession() {
+        if (saved) return
+        saved = true
+        try {
+            History.add(
+                this,
+                Session(System.currentTimeMillis(), wTitle, wMinutes, ArrayList(logged))
+            )
+        } catch (e: Exception) {
+        }
+    }
+
     private fun show(i: Int) {
         handler.removeCallbacks(tick)
         idx = i
         phase = 0
         if (i >= steps.size) {
             finished = true
+            saveSession()
             progress.text = "All done"
             section.text = ""
             nameView.text = "Sweat logged."
-            infoView.text = ""
+            infoView.text = "${logged.size} sets saved to History."
             big.textSize = 56f
             big.text = "DONE"
             unit.text = ""
@@ -258,6 +279,10 @@ class RunActivity : Activity() {
             beep(120)
             handler.postDelayed(tick, 1000)
         } else {
+            if (s.kind == REPS) {
+                val n = s.reps.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+                logged.add(LogEntry(s.name, n, false))
+            }
             next()
         }
     }
@@ -271,6 +296,8 @@ class RunActivity : Activity() {
             finish()
             return
         }
+        wTitle = w.title
+        wMinutes = w.minutes
         steps = build(w)
         sound = !Store.loadSettings(this).quiet
 
