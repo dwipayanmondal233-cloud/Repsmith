@@ -218,7 +218,8 @@ class RunActivity : Activity() {
             unit.text = ""
             cueView.text = "Nice work. Stop any exercise that causes sharp pain."
             mainBtn.text = "FINISH"
-            speak("Sweat logged.")
+           speak("Sweat logged.")
+            askRaise()
             vibrate(500)
             return
         }
@@ -262,6 +263,65 @@ class RunActivity : Activity() {
                 handler.postDelayed(tick, 1000)
             }
         }
+    }
+
+private fun askRaise() {
+        val lv = Store.loadLevels(this)
+        var pu = lv.pushups
+        var ls = lv.lsit
+        var wh = lv.wallHs
+        var fh = lv.freeHs
+        var pl = lv.planche
+        var sh = lv.shrimp
+        var pi = lv.pistol
+        var puDone = false
+        var shDone = false
+        val lines = ArrayList<String>()
+
+        fun hold(v: Int): Int = minOf(999, if (v <= 15) v + 2 else v + 5)
+
+        val names = logged.map { it.name }.toSet()
+        for (n in names) {
+            val ex = Library.all.find { it.name == n } ?: continue
+            if (n == "Wall handstand (chest-to-wall)") {
+                val nv = hold(wh)
+                lines.add("Wall handstand: ${wh}s to ${nv}s")
+                wh = nv
+            } else if (n == "Free handstand kick-ups") {
+                val nv = hold(fh)
+                lines.add("Free handstand: ${fh}s to ${nv}s")
+                fh = nv
+            } else if (n == "Tuck planche") {
+                val nv = hold(pl)
+                lines.add("Tuck planche: ${pl}s to ${nv}s")
+                pl = nv
+            } else if (n == "Parallettes L-sit") {
+                val nv = hold(ls)
+                lines.add("L-sit: ${ls}s to ${nv}s")
+                ls = nv
+            } else if (n == "Pistol squat to a lower chair") {
+                lines.add("Pistol squat: $pi to ${minOf(999, pi + 1)} reps")
+                pi = minOf(999, pi + 1)
+            } else if ((n == "Shrimp squat" || n == "Elevated shrimp squat") && !shDone) {
+                shDone = true
+                lines.add("Shrimp squat: $sh to ${minOf(999, sh + 1)} reps")
+                sh = minOf(999, sh + 1)
+            } else if (ex.chain == "push" && !puDone) {
+                puDone = true
+                lines.add("Push-ups: $pu to ${minOf(999, pu + 1)} reps")
+                pu = minOf(999, pu + 1)
+            }
+        }
+        if (lines.isEmpty()) return
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Did you hit every target?")
+            .setMessage("If yes, raise your levels:\n\n" + lines.joinToString("\n"))
+            .setPositiveButton("Yes, raise") { _, _ ->
+                Store.saveLevels(this, Levels(pu, ls, wh, fh, pl, sh, pi))
+            }
+            .setNegativeButton("No, keep", null)
+            .show()
     }
 
     private fun onMain() {

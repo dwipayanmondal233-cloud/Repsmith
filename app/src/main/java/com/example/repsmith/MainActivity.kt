@@ -287,7 +287,27 @@ root.addView(btn)
             saveAll()
             startActivity(android.content.Intent(this@MainActivity, HistoryActivity::class.java))
         }
-        root.addView(hBtn)
+root.addView(hBtn)
+
+        val lBtn = Button(this)
+        lBtn.text = "LEVELS"
+        lBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        lBtn.textSize = 16f
+        lBtn.setTextColor(Color.parseColor("#0A0F14"))
+        val lbg = GradientDrawable()
+        lbg.setColor(Color.parseColor(cGrey))
+        lbg.cornerRadius = dp(18).toFloat()
+        lBtn.background = lbg
+        val llp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+        )
+        llp.setMargins(0, dp(8), 0, 0)
+        lBtn.layoutParams = llp
+        lBtn.setOnClickListener {
+            saveAll()
+            startActivity(android.content.Intent(this@MainActivity, LevelsActivity::class.java))
+        }
+        root.addView(lBtn)
 
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER
@@ -316,6 +336,12 @@ root.addView(btn)
     override fun onResume() {
         super.onResume()
         status.text = ""
+        val lvNow = Store.loadLevels(this)
+        val lvVals = listOf(
+            lvNow.pushups, lvNow.lsit, lvNow.wallHs, lvNow.freeHs,
+            lvNow.planche, lvNow.shrimp, lvNow.pistol
+        )
+        for (i in lvVals.indices) levelFields[i].setText(lvVals[i].toString())
     }
 
     override fun onPause() {
