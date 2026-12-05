@@ -1,6 +1,7 @@
 package com.example.repsmith
 
 import android.app.Activity
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -10,10 +11,10 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -113,6 +114,24 @@ class MainActivity : Activity() {
         return s
     }
 
+    private fun menuBtn(text: String, fill: String, textColor: String, h: Int, top: Int): Button {
+        val b = Button(this)
+        b.text = text
+        b.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        b.textSize = 16f
+        b.setTextColor(Color.parseColor(textColor))
+        val g = GradientDrawable()
+        g.setColor(Color.parseColor(fill))
+        g.cornerRadius = dp(18).toFloat()
+        b.background = g
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(h)
+        )
+        lp.setMargins(0, dp(top), 0, 0)
+        b.layoutParams = lp
+        return b
+    }
+
     private fun levelRow(name: String, value: Int): LinearLayout {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -186,15 +205,25 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(14), dp(30), dp(14), dp(30))
+        root.setPadding(dp(14), dp(24), dp(14), dp(30))
         scroll.addView(root)
+
+        val logo = ImageView(this)
+        logo.setImageResource(R.drawable.ic_launcher_foreground)
+        val logoLp = LinearLayout.LayoutParams(dp(120), dp(120))
+        logoLp.gravity = Gravity.CENTER_HORIZONTAL
+        logo.layoutParams = logoLp
+        root.addView(logo)
 
         val title = label("REPSMITH", 30f, cCyan, true)
         title.gravity = Gravity.CENTER
         root.addView(title)
+        val kana = label("レプスミス", 14f, cGreen, true)
+        kana.gravity = Gravity.CENTER
+        root.addView(kana)
         val sub = label("Calisthenics workout maker", 13f, cGrey, false)
         sub.gravity = Gravity.CENTER
-        sub.setPadding(0, 0, 0, dp(14))
+        sub.setPadding(0, dp(2), 0, dp(14))
         root.addView(sub)
 
         // Focus
@@ -253,83 +282,22 @@ class MainActivity : Activity() {
         root.addView(lvCard)
 
         // Forge button
-        val btn = Button(this)
-        btn.text = "FORGE WORKOUT"
-        btn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        val btn = menuBtn("FORGE WORKOUT", cGreen, "#0A0F14", 64, 4)
         btn.textSize = 20f
-        btn.setTextColor(Color.parseColor("#0A0F14"))
-        val bg = GradientDrawable()
-        bg.setColor(Color.parseColor(cGreen))
-        bg.cornerRadius = dp(18).toFloat()
-        btn.background = bg
-        btn.setPadding(0, dp(18), 0, dp(18))
-        val blp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        blp.setMargins(0, dp(4), 0, dp(10))
-        btn.layoutParams = blp
-root.addView(btn)
+        root.addView(btn)
 
-        val hBtn = Button(this)
-        hBtn.text = "HISTORY"
-        hBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        hBtn.textSize = 16f
-        hBtn.setTextColor(Color.parseColor("#0A0F14"))
-        val hbg = GradientDrawable()
-        hbg.setColor(Color.parseColor(cCyan))
-        hbg.cornerRadius = dp(18).toFloat()
-        hBtn.background = hbg
-        hBtn.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
-        )
-        hBtn.setOnClickListener {
-            saveAll()
-            startActivity(android.content.Intent(this@MainActivity, HistoryActivity::class.java))
-        }
-root.addView(hBtn)
+        val hBtn = menuBtn("HISTORY", cCyan, "#0A0F14", 52, 8)
+        root.addView(hBtn)
 
-        val lBtn = Button(this)
-        lBtn.text = "LEVELS"
-        lBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        lBtn.textSize = 16f
-        lBtn.setTextColor(Color.parseColor("#0A0F14"))
-        val lbg = GradientDrawable()
-        lbg.setColor(Color.parseColor(cGrey))
-        lbg.cornerRadius = dp(18).toFloat()
-        lBtn.background = lbg
-        val llp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
-        )
-        llp.setMargins(0, dp(8), 0, 0)
-        lBtn.layoutParams = llp
-        lBtn.setOnClickListener {
-            saveAll()
-            startActivity(android.content.Intent(this@MainActivity, LevelsActivity::class.java))
-        }
+        val lBtn = menuBtn("LEVELS", cGrey, "#0A0F14", 52, 8)
         root.addView(lBtn)
 
-        val rBtn = Button(this)
-        rBtn.text = "RULE CHECK"
-        rBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        rBtn.textSize = 14f
-        rBtn.setTextColor(Color.parseColor(cCyan))
-        val rbg = GradientDrawable()
-        rbg.setColor(Color.parseColor("#1E3A44"))
-        rbg.cornerRadius = dp(18).toFloat()
-        rBtn.background = rbg
-        val rlp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
-        )
-        rlp.setMargins(0, dp(8), 0, 0)
-        rBtn.layoutParams = rlp
-        rBtn.setOnClickListener {
-            startActivity(android.content.Intent(this@MainActivity, RuleCheckActivity::class.java))
-        }
-        root.addView(rBtn)
+        val helpBtn = menuBtn("HELP", "#1E3A44", cCyan, 52, 8)
+        root.addView(helpBtn)
 
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER
+        status.setPadding(0, dp(10), 0, 0)
         root.addView(status)
 
         val note = label(
@@ -342,11 +310,27 @@ root.addView(hBtn)
         root.addView(note)
 
         btn.setOnClickListener {
-            saveAll()
             status.text = "Heating the forge..."
-            Handler(Looper.getMainLooper()).postDelayed({
-                startActivity(android.content.Intent(this@MainActivity, WorkoutActivity::class.java))
-            }, 700)
+            try {
+                saveAll()
+                Handler(Looper.getMainLooper()).postDelayed({
+                    startActivity(Intent(this@MainActivity, WorkoutActivity::class.java))
+                }, 500)
+            } catch (e: Exception) {
+                status.text = "Forge failed. Blame the exercise library."
+            }
+        }
+        hBtn.setOnClickListener {
+            saveAll()
+            startActivity(Intent(this@MainActivity, HistoryActivity::class.java))
+        }
+        lBtn.setOnClickListener {
+            saveAll()
+            startActivity(Intent(this@MainActivity, LevelsActivity::class.java))
+        }
+        helpBtn.setOnClickListener {
+            saveAll()
+            startActivity(Intent(this@MainActivity, HelpActivity::class.java))
         }
 
         setContentView(scroll)
