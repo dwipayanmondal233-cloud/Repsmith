@@ -21,6 +21,7 @@ class WorkoutActivity : Activity() {
     private lateinit var head: TextView
     private lateinit var body: TextView
     private var currentText = ""
+    private var current: Workout? = null
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -86,7 +87,12 @@ class WorkoutActivity : Activity() {
         scroll.addView(card)
         root.addView(scroll)
 
-        val row1 = buttonRow(12)
+        val row0 = buttonRow(12)
+        val start = button("START", "#39FF88")
+        row0.addView(start)
+        root.addView(row0)
+
+        val row1 = buttonRow(8)
         val copy = button("COPY TEXT", "#00E5FF")
         val share = button("SHARE", "#00E5FF")
         row1.addView(copy)
@@ -100,6 +106,7 @@ class WorkoutActivity : Activity() {
         row2.addView(back)
         root.addView(row2)
 
+        start.setOnClickListener { startRun() }
         copy.setOnClickListener { copyText() }
         share.setOnClickListener { shareText() }
         reforge.setOnClickListener { forge() }
@@ -107,6 +114,12 @@ class WorkoutActivity : Activity() {
 
         setContentView(root)
         forge()
+    }
+
+    private fun startRun() {
+        val w = current ?: return
+        RunState.workout = w
+        startActivity(Intent(this, RunActivity::class.java))
     }
 
     private fun copyText() {
@@ -129,10 +142,12 @@ class WorkoutActivity : Activity() {
         head.text = "Heating the forge..."
         try {
             val w = Generator.forge(Store.loadSettings(this), Store.loadLevels(this))
+            current = w
             currentText = w.toText()
             body.text = currentText
             head.text = "Workout forged."
         } catch (e: Exception) {
+            current = null
             currentText = ""
             body.text = ""
             head.text = "Forge failed. Blame the exercise library."
