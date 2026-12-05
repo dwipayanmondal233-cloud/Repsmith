@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repsmith - Calisthenics workout maker</title>
+<style>
+  :root {
+    --bg: #0a0f14;
+    --card: #121a22;
+    --line: #1e3a44;
+    --cyan: #00e5ff;
+    --green: #39ff88;
+    --grey: #8fa3b0;
+    --text: #e6f1f5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Courier New", Consolas, monospace;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { text-align: center; padding: 28px 0 12px; }
+  header svg { width: 120px; height: 120px; }
+  h1 { color: var(--cyan); font-size: 2.2rem; margin: 8px 0 0; letter-spacing: 3px; }
+  .kana { color: var(--green); font-weight: bold; }
+  .tag { color: var(--grey); margin: 6px 0 20px; }
+  .btn {
+    display: block;
+    background: var(--green);
+    color: var(--bg);
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 1.2rem;
+    padding: 18px 12px;
+    border-radius: 18px;
+    box-shadow: 0 0 18px rgba(57, 255, 136, 0.35);
+  }
+  .small { color: var(--grey); font-size: 0.85rem; text-align: center; margin-top: 8px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 18px;
+  }
+  h2 { color: var(--cyan); font-size: 1rem; margin: 0 0 10px; letter-spacing: 1px; }
+  ul, ol { margin: 0; padding-left: 20px; }
+  li { margin: 6px 0; }
+  .ok { color: var(--green); }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:first-of-type { border-top: none; }
+  summary { color: var(--green); cursor: pointer; font-weight: bold; }
+  details p { margin: 8px 0 0; color: var(--text); }
+  footer { text-align: center; color: var(--grey); font-size: 0.8rem; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="Repsmith logo">
+      <path fill="#00e5ff" fill-opacity="0.5" d="M20,38 L40,36 L40,39 L20,41 Z"/>
+      <path fill="#00e5ff" fill-opacity="0.5" d="M24,46 L42,45 L42,47.5 L24,48.5 Z"/>
+      <path fill="#00e5ff" fill-opacity="0.5" d="M88,38 L68,36 L68,39 L88,41 Z"/>
+      <path fill="#00e5ff" fill-opacity="0.5" d="M84,46 L66,45 L66,47.5 L84,48.5 Z"/>
+      <path fill="#00e5ff" d="M54,18 L64,35 L60,33 L67,48 L58,43 L54,54 L50,43 L41,48 L48,33 L44,35 Z"/>
+      <path fill="#39ff88" d="M54,31 L59,41 L54,50 L49,41 Z"/>
+      <path fill="#39ff88" d="M22,57 L84,57 L84,63 L69,63 L69,71 L77,77 L77,82 L31,82 L31,77 L39,71 L39,63 L34,63 Z"/>
+      <path fill="#0a0f14" d="M44,60 L80,60 L80,61.5 L44,61.5 Z"/>
+    </svg>
+    <h1>REPSMITH</h1>
+    <div class="kana">レプスミス</div>
+    <p class="tag">Pick what you want to train. Get a full calisthenics workout. Offline.</p>
+    <a class="btn" href="https://github.com/dwipayanmondal233-cloud/Repsmith/releases/download/latest/Repsmith.apk">DOWNLOAD FOR ANDROID</a>
+    <div class="small">Android only. Free. About 1 MB.</div>
+  </header>
+
+  <section>
+    <h2>FEATURES</h2>
+    <ul>
+      <li>Choose a focus: push + handstand, legs + balance, skills + flexibility, quiet day or full mix.</li>
+      <li>30, 40 or 50 minute sessions, with warm-up, skill, strength, core and flexibility.</li>
+      <li>Uses only the equipment you tick.</li>
+      <li>Quiet mode for when the family is home.</li>
+      <li>Go easier mode for tired days.</li>
+      <li>Run mode with timers, rest countdown, beeps, vibration and spoken cues.</li>
+      <li>History and progress, plus level-up suggestions.</li>
+      <li>Copy or share any workout as plain text.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>INSTALL STEPS</h2>
+    <ol>
+      <li>Tap the download button on your Android phone.</li>
+      <li>Open the file <span class="ok">Repsmith.apk</span> from your downloads.</li>
+      <li>If asked, allow your browser to install apps.</li>
+      <li>Tap Install, then Open.</li>
+      <li>Set your levels, tap FORGE WORKOUT, and go.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>PRIVACY PROMISE</h2>
+    <ul>
+      <li>Everything stays on your phone.</li>
+      <li>No accounts. No internet needed. No uploads. No analytics.</li>
+      <li>Your levels and history are never sent anywhere.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>PROBLEMS AND FIXES</h2>
+    <details>
+      <summary>"App blocked" by Play Protect</summary>
+      <p>Open Play Store, tap your profile, Play Protect, the gear icon, and turn off scanning. Install the app, then turn scanning back on.</p>
+    </details>
+    <details>
+      <summary>"App not installed" when updating</summary>
+      <p>Uninstall the old version first, then install the new one. The debug signature changes between builds.</p>
+    </details>
+    <details>
+      <summary>Permission popup does not appear</summary>
+      <p>Overlays from other apps can block popups. Stop those apps first.</p>
+    </details>
+    <details>
+      <summary>Timers stop in the background</summary>
+      <p>Set Battery to Unrestricted for Repsmith in your phone settings.</p>
+    </details>
+    <details>
+      <summary>No spoken voice</summary>
+      <p>The voice comes from your phone's text-to-speech engine. Beeps and vibration still work without it.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>HONEST LIMITS</h2>
+    <ul>
+      <li>Repsmith is a rule-based generator. It is not a real coach and not AI.</li>
+      <li>It cannot see your form or your pain. Stop any exercise that causes sharp pain.</li>
+      <li>It gives general fitness lists, not medical advice.</li>
+      <li>iPhone is not supported.</li>
+      <li>This is a test build shared outside the Play Store.</li>
+    </ul>
+  </section>
+
+  <footer>Repsmith. Sweat logged.</footer>
+</div>
+</body>
+</html>
