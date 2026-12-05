@@ -10,6 +10,16 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
+    private fun line(text: String, size: Float, color: String): TextView {
+        val t = TextView(this)
+        t.text = text
+        t.textSize = size
+        t.typeface = Typeface.MONOSPACE
+        t.setTextColor(Color.parseColor(color))
+        t.gravity = Gravity.CENTER
+        return t
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -18,22 +28,14 @@ class MainActivity : Activity() {
         root.gravity = Gravity.CENTER
         root.setBackgroundColor(Color.parseColor("#0A0F14"))
 
-        val title = TextView(this)
-        title.text = "REPSMITH"
-        title.textSize = 32f
-        title.typeface = Typeface.MONOSPACE
-        title.setTextColor(Color.parseColor("#00E5FF"))
-        title.gravity = Gravity.CENTER
+        root.addView(line("REPSMITH", 32f, "#00E5FF"))
+        root.addView(line("Library loaded: ${Library.all.size} exercises", 16f, "#39FF88"))
 
-        val sub = TextView(this)
-        sub.text = "Heating the forge..."
-        sub.textSize = 16f
-        sub.typeface = Typeface.MONOSPACE
-        sub.setTextColor(Color.parseColor("#39FF88"))
-        sub.gravity = Gravity.CENTER
+        for (s in Section.values()) {
+            val n = Library.all.count { it.section == s }
+            root.addView(line("${s.name}: $n", 14f, "#8FA3B0"))
+        }
 
-        root.addView(title)
-        root.addView(sub)
         setContentView(root)
     }
 }
