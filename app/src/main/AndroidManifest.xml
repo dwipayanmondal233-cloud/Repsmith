@@ -10,6 +10,7 @@
     </queries>
 
     <application
+        android:name=".RepsmithApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -47,6 +48,10 @@
 
         <activity
             android:name=".HelpActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CustomExercisesActivity"
             android:exported="false" />
 
     </application>

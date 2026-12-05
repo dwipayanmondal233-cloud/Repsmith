@@ -11,7 +11,24 @@ object Library {
     private val R = ExType.REPS
     private val H = ExType.HOLD
 
-    val all: List<Exercise> = listOf(
+private var extra: List<Exercise> = emptyList()
+    private var merged: List<Exercise>? = null
+
+    fun setExtra(list: List<Exercise>) {
+        extra = list
+        merged = null
+    }
+
+    val all: List<Exercise>
+        get() {
+            val m = merged
+            if (m != null) return m
+            val n = base + extra
+            merged = n
+            return n
+        }
+
+    private val base: List<Exercise> = listOf(
 
         // ---------- WARM-UP ----------
         e("Ankle circles + calf rocks", Section.WARMUP, H, 60, true, Equip.NONE, true, Load.LOW, "Slow circles, then rock over the toes.", "warmup", 1),

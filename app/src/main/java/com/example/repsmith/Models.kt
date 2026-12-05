@@ -20,5 +20,6 @@ data class Exercise(
     val cue: String,
     val chain: String,
     val level: Int,
-    val planche: Boolean
+    val planche: Boolean,
+    val custom: Boolean = false
 )

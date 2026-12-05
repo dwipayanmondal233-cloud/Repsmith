@@ -293,7 +293,14 @@ class MainActivity : Activity() {
         root.addView(lBtn)
 
         val helpBtn = menuBtn("HELP", "#1E3A44", cCyan, 52, 8)
-        root.addView(helpBtn)
+       root.addView(helpBtn)
+
+        val xBtn = menuBtn("MY EXERCISES", "#1E3A44", cCyan, 52, 8)
+        root.addView(xBtn)
+        xBtn.setOnClickListener {
+            saveAll()
+            startActivity(Intent(this@MainActivity, CustomExercisesActivity::class.java))
+        }
 
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER

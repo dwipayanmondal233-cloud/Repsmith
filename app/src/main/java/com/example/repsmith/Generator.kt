@@ -131,7 +131,7 @@ object Generator {
                     usable(it, s, quiet) &&
                     !(it.planche && plancheCount >= 3) &&
                     !(strength && it.load == Load.HIGH && highCount >= maxHigh) &&
-                    !(strength && quiet && it.name !in quietStrength)
+                    !(strength && quiet && it.name !in quietStrength && !(it.custom && it.quietSafe))
             }.sortedBy { it.level }
             if (pool.isEmpty()) return null
             var c = pool.filter { it.level <= bestLevel }
@@ -220,7 +220,7 @@ object Generator {
             if (ls != null) coreItems.add(mk(ls, heavySets(ls), true))
         }
         while (coreItems.size < coreCount) {
-            val c = pick("core", 1, 99, false) ?: break
+            val c = pick("core", 99, 99, false) ?: break
             coreItems.add(mk(c, heavySets(c), true))
         }
 
