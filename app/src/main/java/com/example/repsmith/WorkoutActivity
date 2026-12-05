@@ -1,0 +1,103 @@
+package com.example.repsmith
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class WorkoutActivity : Activity() {
+
+    private lateinit var head: TextView
+    private lateinit var body: TextView
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun button(text: String, fill: String): Button {
+        val b = Button(this)
+        b.text = text
+        b.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        b.textSize = 15f
+        b.setTextColor(Color.parseColor("#0A0F14"))
+        val g = GradientDrawable()
+        g.setColor(Color.parseColor(fill))
+        g.cornerRadius = dp(16).toFloat()
+        b.background = g
+        val lp = LinearLayout.LayoutParams(0, dp(52), 1f)
+        lp.setMargins(dp(4), 0, dp(4), 0)
+        b.layoutParams = lp
+        return b
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(Color.parseColor("#0A0F14"))
+        root.setPadding(dp(14), dp(30), dp(14), dp(16))
+
+        head = TextView(this)
+        head.textSize = 16f
+        head.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        head.setTextColor(Color.parseColor("#39FF88"))
+        head.gravity = Gravity.CENTER
+        head.setPadding(0, 0, 0, dp(10))
+        root.addView(head)
+
+        val scroll = ScrollView(this)
+        scroll.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        )
+
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(dp(14), dp(14), dp(14), dp(14))
+        val g = GradientDrawable()
+        g.setColor(Color.parseColor("#121A22"))
+        g.cornerRadius = dp(16).toFloat()
+        g.setStroke(dp(1), Color.parseColor("#1E3A44"))
+        card.background = g
+
+        body = TextView(this)
+        body.textSize = 14f
+        body.typeface = Typeface.MONOSPACE
+        body.setTextColor(Color.parseColor("#E6F1F5"))
+        body.setLineSpacing(0f, 1.1f)
+        card.addView(body)
+        scroll.addView(card)
+        root.addView(scroll)
+
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.setPadding(0, dp(12), 0, 0)
+        val reforge = button("RE-FORGE", "#39FF88")
+        val back = button("BACK", "#00E5FF")
+        row.addView(reforge)
+        row.addView(back)
+        root.addView(row)
+
+        reforge.setOnClickListener { forge() }
+        back.setOnClickListener { finish() }
+
+        setContentView(root)
+        forge()
+    }
+
+    private fun forge() {
+        head.text = "Heating the forge..."
+        try {
+            val w = Generator.forge(Store.loadSettings(this), Store.loadLevels(this))
+            body.text = w.toText()
+            head.text = "Workout forged."
+        } catch (e: Exception) {
+            body.text = ""
+            head.text = "Forge failed. Blame the exercise library."
+        }
+    }
+}

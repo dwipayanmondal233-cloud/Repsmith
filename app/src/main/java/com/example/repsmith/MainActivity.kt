@@ -288,11 +288,16 @@ class MainActivity : Activity() {
             saveAll()
             status.text = "Heating the forge..."
             Handler(Looper.getMainLooper()).postDelayed({
-                status.text = "Workout forged. Settings saved. (The generator arrives in the next milestone.)"
+                startActivity(android.content.Intent(this@MainActivity, WorkoutActivity::class.java))
             }, 700)
         }
 
         setContentView(scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        status.text = ""
     }
 
     override fun onPause() {
