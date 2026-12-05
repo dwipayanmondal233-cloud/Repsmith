@@ -165,6 +165,12 @@ object Generator {
             val e = pick(c, best(c, lv), 2, false) ?: continue
             skillItems.add(mk(e, heavySets(e), true))
         }
+       for (c in listOf("planche", "handstand")) {
+            while (skillItems.size < skillCount) {
+                val e = pick(c, best(c, lv), 2, false) ?: break
+                skillItems.add(mk(e, heavySets(e), true))
+            }
+        }
         val skillSorted = skillItems.sortedByDescending { it.ex.planche }
         val chains = skillSorted.map { it.ex.chain }.distinct()
         val skillTitle = if (chains.size == 1 && chains[0] == "handstand") "Handstand skill"

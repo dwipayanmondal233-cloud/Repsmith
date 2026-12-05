@@ -309,6 +309,25 @@ root.addView(hBtn)
         }
         root.addView(lBtn)
 
+        val rBtn = Button(this)
+        rBtn.text = "RULE CHECK"
+        rBtn.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        rBtn.textSize = 14f
+        rBtn.setTextColor(Color.parseColor(cCyan))
+        val rbg = GradientDrawable()
+        rbg.setColor(Color.parseColor("#1E3A44"))
+        rbg.cornerRadius = dp(18).toFloat()
+        rBtn.background = rbg
+        val rlp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        )
+        rlp.setMargins(0, dp(8), 0, 0)
+        rBtn.layoutParams = rlp
+        rBtn.setOnClickListener {
+            startActivity(android.content.Intent(this@MainActivity, RuleCheckActivity::class.java))
+        }
+        root.addView(rBtn)
+
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER
         root.addView(status)

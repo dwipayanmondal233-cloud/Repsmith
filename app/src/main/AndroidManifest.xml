@@ -39,6 +39,10 @@
             android:name=".LevelsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".RuleCheckActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
