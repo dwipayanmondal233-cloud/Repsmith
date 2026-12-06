@@ -300,6 +300,7 @@ class CustomExercisesActivity : Activity() {
         outer.addView(bar)
         back.setOnClickListener { finish() }
 
+       outer.addView(Nav.bar(this, "history"))
         setContentView(outer)
     }
 }

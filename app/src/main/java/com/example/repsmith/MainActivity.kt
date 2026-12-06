@@ -202,10 +202,13 @@ class MainActivity : Activity() {
 
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Color.parseColor("#0A0F14"))
+        scroll.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        )
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(14), dp(24), dp(14), dp(30))
+        root.setPadding(dp(14), dp(24), dp(14), dp(20))
         scroll.addView(root)
 
         val logo = ImageView(this)
@@ -279,35 +282,15 @@ class MainActivity : Activity() {
         val lvCard = card("MY LEVELS (saved on this phone)")
         val vals = listOf(lv.pushups, lv.lsit, lv.wallHs, lv.freeHs, lv.planche, lv.shrimp, lv.pistol)
         for (i in levelNames.indices) lvCard.addView(levelRow(levelNames[i], vals[i]))
+        val lvOpen = menuBtn("OPEN LEVELS SCREEN", "#1E3A44", cCyan, 44, 8)
+        lvOpen.textSize = 13f
+        lvCard.addView(lvOpen)
         root.addView(lvCard)
 
         // Forge button
         val btn = menuBtn("FORGE WORKOUT", cGreen, "#0A0F14", 64, 4)
         btn.textSize = 20f
         root.addView(btn)
-
-        val hBtn = menuBtn("HISTORY", cCyan, "#0A0F14", 52, 8)
-        root.addView(hBtn)
-
-        val lBtn = menuBtn("LEVELS", cGrey, "#0A0F14", 52, 8)
-        root.addView(lBtn)
-
-        val helpBtn = menuBtn("HELP", "#1E3A44", cCyan, 52, 8)
-       root.addView(helpBtn)
-
-        val xBtn = menuBtn("MY EXERCISES", "#1E3A44", cCyan, 52, 8)
-        root.addView(xBtn)
-
-        val wBtn = menuBtn("MY WORKOUTS", "#1E3A44", cGreen, 52, 8)
-        root.addView(wBtn)
-        wBtn.setOnClickListener {
-            saveAll()
-            startActivity(Intent(this@MainActivity, MyWorkoutsActivity::class.java))
-        }
-        xBtn.setOnClickListener {
-            saveAll()
-            startActivity(Intent(this@MainActivity, CustomExercisesActivity::class.java))
-        }
 
         status = label("", 15f, cCyan, true)
         status.gravity = Gravity.CENTER
@@ -334,20 +317,23 @@ class MainActivity : Activity() {
                 status.text = "Forge failed. Blame the exercise library."
             }
         }
-        hBtn.setOnClickListener {
-            saveAll()
-            startActivity(Intent(this@MainActivity, HistoryActivity::class.java))
-        }
-        lBtn.setOnClickListener {
+        lvOpen.setOnClickListener {
             saveAll()
             startActivity(Intent(this@MainActivity, LevelsActivity::class.java))
         }
-        helpBtn.setOnClickListener {
-            saveAll()
-            startActivity(Intent(this@MainActivity, HelpActivity::class.java))
-        }
 
-        setContentView(scroll)
+        // Shell: scrolling page + bottom bar
+        val shell = LinearLayout(this)
+        shell.orientation = LinearLayout.VERTICAL
+        shell.setBackgroundColor(Color.parseColor("#0A0F14"))
+        shell.addView(scroll)
+        val navBox = LinearLayout(this)
+        navBox.orientation = LinearLayout.VERTICAL
+        navBox.setPadding(dp(14), 0, dp(14), dp(10))
+        navBox.addView(Nav.bar(this, "home"))
+        shell.addView(navBox)
+
+        setContentView(shell)
     }
 
     override fun onResume() {

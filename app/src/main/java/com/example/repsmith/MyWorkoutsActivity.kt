@@ -150,6 +150,7 @@ class MyWorkoutsActivity : Activity() {
         }
         back.setOnClickListener { finish() }
 
+        outer.addView(Nav.bar(this, "history"))
         setContentView(outer)
     }
 

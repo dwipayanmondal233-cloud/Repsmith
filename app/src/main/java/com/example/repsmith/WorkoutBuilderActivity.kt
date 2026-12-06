@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
@@ -151,7 +153,8 @@ class WorkoutBuilderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val names = Library.all.map { it.name }.sorted()
+        val allNames = Library.all.map { it.name }.sorted()
+        val shown = ArrayList<String>(allNames)
 
         val outer = LinearLayout(this)
         outer.orientation = LinearLayout.VERTICAL
@@ -188,32 +191,66 @@ class WorkoutBuilderActivity : Activity() {
 
         // ---------- Add exercise ----------
         val add = card("ADD AN EXERCISE")
+        val searchEt = field("Search, for example squat", false)
+        val countTv = tv("${shown.size} found", 12f, "#39FF88", false)
+        countTv.setPadding(0, dp(4), 0, 0)
+
+        val exAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, shown)
+        exAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val exSp = Spinner(this)
+        exSp.adapter = exAdapter
+
         val blockSp = spinner(WorkoutStore.blockTitles)
-        val exSp = spinner(names)
         val valueEt = field("Target", true)
         val setsEt = field("Sets (holds only)", true)
         setsEt.setText("1")
 
+        fun fillFrom(pos: Int) {
+            if (pos < 0 || pos >= shown.size) return
+            val ex = Library.all.find { it.name == shown[pos] } ?: return
+            valueEt.setText(ex.defaultValue.toString())
+            blockSp.setSelection(
+                when (ex.section) {
+                    Section.WARMUP -> 0
+                    Section.SKILL -> 1
+                    Section.STRENGTH -> 2
+                    Section.CORE -> 3
+                    Section.FLEX -> 4
+                }
+            )
+        }
+
         exSp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val ex = Library.all.find { it.name == names[pos] }
-                if (ex != null) {
-                    valueEt.setText(ex.defaultValue.toString())
-                    blockSp.setSelection(
-                        when (ex.section) {
-                            Section.WARMUP -> 0
-                            Section.SKILL -> 1
-                            Section.STRENGTH -> 2
-                            Section.CORE -> 3
-                            Section.FLEX -> 4
-                        }
-                    )
-                }
+                fillFrom(pos)
             }
 
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
 
+        searchEt.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val words = (s?.toString() ?: "").lowercase()
+                    .split(" ").filter { it.isNotEmpty() }
+                shown.clear()
+                for (n in allNames) {
+                    val low = n.lowercase()
+                    if (words.all { low.contains(it) }) shown.add(n)
+                }
+                exAdapter.notifyDataSetChanged()
+                countTv.text = if (shown.isEmpty()) "Nothing found" else "${shown.size} found"
+                if (shown.isNotEmpty()) {
+                    exSp.setSelection(0)
+                    fillFrom(0)
+                }
+            }
+        })
+
+        add.addView(label("Search"))
+        add.addView(searchEt)
+        add.addView(countTv)
         add.addView(label("Exercise"))
         add.addView(exSp)
         add.addView(label("Put it in this section"))
@@ -235,8 +272,12 @@ class WorkoutBuilderActivity : Activity() {
         renderList()
 
         addBtn.setOnClickListener {
-            if (names.isEmpty()) return@setOnClickListener
-            val ex = Library.all.find { it.name == names[exSp.selectedItemPosition] }
+            val pos = exSp.selectedItemPosition
+            if (pos < 0 || pos >= shown.size) {
+                toast("Pick an exercise first.")
+                return@setOnClickListener
+            }
+            val ex = Library.all.find { it.name == shown[pos] }
             if (ex == null) {
                 toast("Exercise not found.")
                 return@setOnClickListener
