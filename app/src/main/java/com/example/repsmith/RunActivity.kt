@@ -2,7 +2,11 @@ package com.example.repsmith
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
@@ -10,13 +14,17 @@ import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import java.util.Locale
 
@@ -35,20 +43,67 @@ data class Step(
     val cue: String
 )
 
+class RingView(c: Context) : View(c) {
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val arc = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+    private var frac = 1f
+
+    init {
+        val w = 14f * c.resources.displayMetrics.density
+        track.style = Paint.Style.STROKE
+        track.strokeWidth = w
+        track.color = Color.parseColor("#1E3A44")
+        arc.style = Paint.Style.STROKE
+        arc.strokeWidth = w
+        arc.strokeCap = Paint.Cap.ROUND
+        arc.color = Color.parseColor("#39FF88")
+    }
+
+    fun update(f: Float, color: Int) {
+        frac = f.coerceIn(0f, 1f)
+        arc.color = color
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val pad = track.strokeWidth
+        box.set(pad, pad, width - pad, height - pad)
+        canvas.drawOval(box, track)
+        if (frac > 0f) canvas.drawArc(box, -90f, 360f * frac, false, arc)
+    }
+}
+
 class RunActivity : Activity() {
 
     private val HOLD = 0
     private val REPS = 1
     private val REST = 2
 
+    private val M_IDLE = 0
+    private val M_PREP = 1
+    private val M_HOLD = 2
+    private val M_REST = 3
+
+    private val cCyan = Color.parseColor("#00E5FF")
+    private val cGreen = Color.parseColor("#39FF88")
+    private val cViolet = Color.parseColor("#B388FF")
+    private val cRed = Color.parseColor("#FF5C7A")
+    private val cWhite = Color.parseColor("#E6F1F5")
+
     private val handler = Handler(Looper.getMainLooper())
     private var steps: List<Step> = emptyList()
     private var idx = 0
-    private var phase = 0
-    private var ready = 0
-    private var remaining = 0
     private var finished = false
     private var sound = true
+
+    private var mode = M_IDLE
+    private var running = false
+    private var paused = false
+    private var timerEnd = 0L
+    private var timerTotal = 1
+    private var pausedLeft = 0L
+    private var lastShown = -1
 
     private val logged = ArrayList<LogEntry>()
     private var saved = false
@@ -60,14 +115,20 @@ class RunActivity : Activity() {
     private var tone: ToneGenerator? = null
     private var vib: Vibrator? = null
 
+    private val preps = listOf(5, 10, 15, 20)
+
     private lateinit var progress: TextView
+    private lateinit var bar: ProgressBar
     private lateinit var section: TextView
     private lateinit var nameView: TextView
     private lateinit var infoView: TextView
+    private lateinit var ring: RingView
     private lateinit var big: TextView
     private lateinit var unit: TextView
     private lateinit var cueView: TextView
     private lateinit var mainBtn: Button
+    private lateinit var pauseBtn: Button
+    private lateinit var prepBtn: Button
     private lateinit var soundBtn: Button
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -81,12 +142,12 @@ class RunActivity : Activity() {
         return t
     }
 
-    private fun btn(text: String, fill: String, h: Int): Button {
+    private fun btn(text: String, fill: String, textColor: String, h: Int, size: Float): Button {
         val b = Button(this)
         b.text = text
         b.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        b.textSize = 16f
-        b.setTextColor(Color.parseColor("#0A0F14"))
+        b.textSize = size
+        b.setTextColor(Color.parseColor(textColor))
         val g = GradientDrawable()
         g.setColor(Color.parseColor(fill))
         g.cornerRadius = dp(18).toFloat()
@@ -96,6 +157,25 @@ class RunActivity : Activity() {
         )
         return b
     }
+
+    private fun pair(a: Button, b: Button): LinearLayout {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.setPadding(0, dp(8), 0, 0)
+        val l1 = LinearLayout.LayoutParams(0, dp(46), 1f)
+        l1.setMargins(0, 0, dp(4), 0)
+        a.layoutParams = l1
+        val l2 = LinearLayout.LayoutParams(0, dp(46), 1f)
+        l2.setMargins(dp(4), 0, 0, 0)
+        b.layoutParams = l2
+        r.addView(a)
+        r.addView(b)
+        return r
+    }
+
+    private fun prefs() = getSharedPreferences("repsmith_run", Context.MODE_PRIVATE)
+
+    private fun prepSec(): Int = prefs().getInt("prep", 10)
 
     private fun build(w: Workout): List<Step> {
         val out = ArrayList<Step>()
@@ -129,6 +209,8 @@ class RunActivity : Activity() {
         return out
     }
 
+    // ---------- sound, voice, buzz ----------
+
     private fun speak(text: String) {
         if (!sound || !ttsReady) return
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "repsmith")
@@ -149,43 +231,123 @@ class RunActivity : Activity() {
         }
     }
 
-    private val tick = object : Runnable {
+    // ---------- timer (uses the phone clock) ----------
+
+    private val poll = object : Runnable {
         override fun run() {
-            if (idx >= steps.size) return
-            val s = steps[idx]
-            if (phase == 1) {
-                ready--
-                if (ready > 0) {
-                    big.text = ready.toString()
+            if (!running) return
+            val left = timerEnd - SystemClock.elapsedRealtime()
+            if (left <= 0L) {
+                running = false
+                ring.update(0f, cGreen)
+                onTimerDone()
+                return
+            }
+            val secs = ((left + 999L) / 1000L).toInt()
+            val col = when (mode) {
+                M_PREP -> cCyan
+                M_REST -> cViolet
+                else -> if (secs <= 5) cRed else cGreen
+            }
+            if (secs != lastShown) {
+                lastShown = secs
+                big.text = secs.toString()
+                big.setTextColor(col)
+                onSecond(secs)
+            }
+            ring.update(left.toFloat() / (timerTotal * 1000f), col)
+            handler.postDelayed(this, 50)
+        }
+    }
+
+    private fun startTimer(sec: Int, m: Int) {
+        mode = m
+        timerTotal = maxOf(1, sec)
+        timerEnd = SystemClock.elapsedRealtime() + sec * 1000L
+        lastShown = -1
+        running = true
+        paused = false
+        pauseBtn.text = "PAUSE"
+        handler.removeCallbacks(poll)
+        handler.post(poll)
+    }
+
+    private fun stopTimer() {
+        running = false
+        paused = false
+        mode = M_IDLE
+        handler.removeCallbacks(poll)
+        pauseBtn.text = "PAUSE"
+    }
+
+    private fun togglePause() {
+        if (paused) {
+            timerEnd = SystemClock.elapsedRealtime() + pausedLeft
+            paused = false
+            running = true
+            pauseBtn.text = "PAUSE"
+            handler.removeCallbacks(poll)
+            handler.post(poll)
+        } else if (running) {
+            pausedLeft = maxOf(0L, timerEnd - SystemClock.elapsedRealtime())
+            running = false
+            paused = true
+            handler.removeCallbacks(poll)
+            pauseBtn.text = "RESUME"
+            tts?.stop()
+        }
+    }
+
+    private fun onSecond(secs: Int) {
+        when (mode) {
+            M_PREP -> if (secs <= 3) beep(120)
+            M_HOLD -> {
+                if (secs <= 5) {
                     beep(120)
-                    handler.postDelayed(this, 1000)
-                } else {
-                    phase = 2
-                    remaining = s.seconds
-                    big.text = remaining.toString()
-                    unit.text = "hold"
-                    beep(500)
-                    vibrate(150)
-                    speak("Go")
-                    handler.postDelayed(this, 1000)
+                    if (secs <= 3) vibrate(60)
                 }
-            } else if (phase == 2) {
-                remaining--
-                if (remaining > 0) {
-                    big.text = remaining.toString()
-                    if (remaining <= 3) beep(120)
-                    handler.postDelayed(this, 1000)
-                } else {
-                    beep(500)
-                    vibrate(300)
-                    if (s.kind == HOLD) {
-                        logged.add(LogEntry(s.name, s.seconds, true))
-                    }
-                    next()
-                }
+                if (timerTotal >= 20 && secs == timerTotal / 2) speak("Halfway")
+                if (timerTotal >= 25 && secs == 10) speak("Ten seconds")
+            }
+            M_REST -> if (secs <= 3) beep(120)
+        }
+    }
+
+    private fun onTimerDone() {
+        if (idx >= steps.size) return
+        val s = steps[idx]
+        when (mode) {
+            M_PREP -> beginHold(s)
+            M_HOLD -> {
+                beep(600)
+                vibrate(400)
+                logged.add(LogEntry(s.name, s.seconds, true))
+                next()
+            }
+            M_REST -> {
+                beep(250)
+                next()
             }
         }
     }
+
+    private fun beginPrep() {
+        unit.text = "get ready"
+        mainBtn.text = "SKIP PREP"
+        speak("Get ready")
+        startTimer(prepSec(), M_PREP)
+    }
+
+    private fun beginHold(s: Step) {
+        unit.text = "hold"
+        mainBtn.text = "SKIP"
+        beep(500)
+        vibrate(150)
+        speak("Go")
+        startTimer(s.seconds, M_HOLD)
+    }
+
+    // ---------- steps ----------
 
     private fun next() {
         show(idx + 1)
@@ -204,44 +366,51 @@ class RunActivity : Activity() {
     }
 
     private fun show(i: Int) {
-        handler.removeCallbacks(tick)
+        stopTimer()
         idx = i
-        phase = 0
         if (i >= steps.size) {
             finished = true
             saveSession()
+            bar.progress = bar.max
             progress.text = "All done"
             section.text = ""
             nameView.text = "Sweat logged."
             infoView.text = "${logged.size} sets saved to History."
-            big.textSize = 56f
+            big.textSize = 52f
+            big.setTextColor(cGreen)
             big.text = "DONE"
             unit.text = ""
+            ring.update(1f, cGreen)
             cueView.text = "Nice work. Stop any exercise that causes sharp pain."
             mainBtn.text = "FINISH"
-           speak("Sweat logged.")
-            askRaise()
+            speak("Sweat logged.")
             vibrate(500)
+            askRaise()
             return
         }
         val s = steps[i]
         progress.text = "Step ${i + 1} of ${steps.size}"
+        bar.max = steps.size
+        bar.progress = i
         section.text = s.section
         nameView.text = s.name
         infoView.text = s.info
         cueView.text = s.cue
+        big.setTextColor(cWhite)
         when (s.kind) {
             HOLD -> {
-                big.textSize = 80f
+                big.textSize = 72f
                 big.text = s.seconds.toString()
                 unit.text = "seconds"
+                ring.update(1f, cGreen)
                 mainBtn.text = "START"
                 speak("${s.name}. ${s.seconds} seconds. ${s.info}")
             }
             REPS -> {
-                big.textSize = 44f
+                big.textSize = 38f
                 big.text = s.reps.substringBefore(". ")
                 unit.text = "reps"
+                ring.update(1f, cGreen)
                 mainBtn.text = "LOG SET"
                 speak("${s.name}. ${s.reps.substringBefore(". ")}")
             }
@@ -254,19 +423,16 @@ class RunActivity : Activity() {
                     }
                 }
                 infoView.text = if (nextName.isEmpty()) "" else "Next: $nextName"
-                big.textSize = 80f
-                remaining = s.seconds
-                big.text = remaining.toString()
+                big.textSize = 72f
                 unit.text = "rest"
                 mainBtn.text = "SKIP REST"
-                phase = 2
                 speak("${s.name}. ${if (nextName.isEmpty()) "" else "Next, $nextName"}")
-                handler.postDelayed(tick, 1000)
+                startTimer(s.seconds, M_REST)
             }
         }
     }
 
-private fun askRaise() {
+    private fun askRaise() {
         val lv = Store.loadLevels(this)
         var pu = lv.pushups
         var ls = lv.lsit
@@ -331,19 +497,15 @@ private fun askRaise() {
             return
         }
         val s = steps[idx]
-        if (s.kind == HOLD && phase == 0) {
-            phase = 1
-            ready = 3
-            big.text = "3"
-            unit.text = "get ready"
-            mainBtn.text = "SKIP"
-            beep(120)
-            handler.postDelayed(tick, 1000)
+        if (s.kind == HOLD && mode == M_IDLE) {
+            beginPrep()
+        } else if (s.kind == HOLD && mode == M_PREP) {
+            beginHold(s)
+        } else if (s.kind == REPS) {
+            val n = s.reps.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+            logged.add(LogEntry(s.name, n, false))
+            next()
         } else {
-            if (s.kind == REPS) {
-                val n = s.reps.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
-                logged.add(LogEntry(s.name, n, false))
-            }
             next()
         }
     }
@@ -378,16 +540,24 @@ private fun askRaise() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(Color.parseColor("#0A0F14"))
-        root.setPadding(dp(16), dp(30), dp(16), dp(16))
+        root.setPadding(dp(16), dp(26), dp(16), dp(14))
 
-        progress = tv(13f, "#8FA3B0", false)
-        section = tv(14f, "#00E5FF", true)
-        section.setPadding(0, dp(6), 0, dp(10))
-        nameView = tv(22f, "#39FF88", true)
-        infoView = tv(15f, "#8FA3B0", false)
-        infoView.setPadding(0, dp(6), 0, 0)
-
+        progress = tv(12f, "#8FA3B0", false)
         root.addView(progress)
+
+        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        bar.progressTintList = ColorStateList.valueOf(cGreen)
+        bar.progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E3A44"))
+        val blp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6))
+        blp.setMargins(0, dp(6), 0, dp(8))
+        bar.layoutParams = blp
+        root.addView(bar)
+
+        section = tv(13f, "#00E5FF", true)
+        nameView = tv(24f, "#39FF88", true)
+        nameView.setPadding(0, dp(6), 0, 0)
+        infoView = tv(14f, "#8FA3B0", false)
+        infoView.setPadding(0, dp(4), 0, 0)
         root.addView(section)
         root.addView(nameView)
         root.addView(infoView)
@@ -398,32 +568,52 @@ private fun askRaise() {
         mid.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         )
-        big = tv(80f, "#E6F1F5", true)
-        unit = tv(16f, "#8FA3B0", false)
-        cueView = tv(14f, "#8FA3B0", false)
-        cueView.setPadding(dp(8), dp(16), dp(8), 0)
-        mid.addView(big)
-        mid.addView(unit)
+
+        val frame = FrameLayout(this)
+        frame.layoutParams = LinearLayout.LayoutParams(dp(230), dp(230))
+        ring = RingView(this)
+        ring.layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        )
+        frame.addView(ring)
+
+        val inner = LinearLayout(this)
+        inner.orientation = LinearLayout.VERTICAL
+        inner.gravity = Gravity.CENTER
+        inner.layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        )
+        big = tv(72f, "#E6F1F5", true)
+        unit = tv(15f, "#8FA3B0", false)
+        inner.addView(big)
+        inner.addView(unit)
+        frame.addView(inner)
+        mid.addView(frame)
+
+        cueView = tv(13f, "#8FA3B0", false)
+        cueView.setPadding(dp(8), dp(14), dp(8), 0)
         mid.addView(cueView)
         root.addView(mid)
 
-        mainBtn = btn("START", "#39FF88", 72)
+        mainBtn = btn("START", "#39FF88", "#0A0F14", 70, 18f)
         root.addView(mainBtn)
 
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(0, dp(10), 0, 0)
-        soundBtn = btn(if (sound) "SOUND: ON" else "SOUND: OFF", "#00E5FF", 48)
-        soundBtn.layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
-        val quit = btn("QUIT", "#8FA3B0", 48)
-        quit.layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
-        (soundBtn.layoutParams as LinearLayout.LayoutParams).setMargins(0, 0, dp(6), 0)
-        (quit.layoutParams as LinearLayout.LayoutParams).setMargins(dp(6), 0, 0, 0)
-        row.addView(soundBtn)
-        row.addView(quit)
-        root.addView(row)
+        pauseBtn = btn("PAUSE", "#1E3A44", "#00E5FF", 46, 13f)
+        prepBtn = btn("PREP: ${prepSec()}s", "#1E3A44", "#00E5FF", 46, 13f)
+        root.addView(pair(pauseBtn, prepBtn))
+
+        soundBtn = btn(if (sound) "SOUND: ON" else "SOUND: OFF", "#00E5FF", "#0A0F14", 46, 13f)
+        val quit = btn("QUIT", "#8FA3B0", "#0A0F14", 46, 13f)
+        root.addView(pair(soundBtn, quit))
 
         mainBtn.setOnClickListener { onMain() }
+        pauseBtn.setOnClickListener { togglePause() }
+        prepBtn.setOnClickListener {
+            val cur = prepSec()
+            val ni = preps[(preps.indexOf(cur) + 1) % preps.size]
+            prefs().edit().putInt("prep", ni).apply()
+            prepBtn.text = "PREP: ${ni}s"
+        }
         soundBtn.setOnClickListener {
             sound = !sound
             soundBtn.text = if (sound) "SOUND: ON" else "SOUND: OFF"
@@ -437,7 +627,7 @@ private fun askRaise() {
 
     override fun onDestroy() {
         super.onDestroy()
-        handler.removeCallbacks(tick)
+        handler.removeCallbacks(poll)
         tts?.stop()
         tts?.shutdown()
         tone?.release()
