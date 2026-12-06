@@ -297,6 +297,13 @@ class MainActivity : Activity() {
 
         val xBtn = menuBtn("MY EXERCISES", "#1E3A44", cCyan, 52, 8)
         root.addView(xBtn)
+
+        val wBtn = menuBtn("MY WORKOUTS", "#1E3A44", cGreen, 52, 8)
+        root.addView(wBtn)
+        wBtn.setOnClickListener {
+            saveAll()
+            startActivity(Intent(this@MainActivity, MyWorkoutsActivity::class.java))
+        }
         xBtn.setOnClickListener {
             saveAll()
             startActivity(Intent(this@MainActivity, CustomExercisesActivity::class.java))

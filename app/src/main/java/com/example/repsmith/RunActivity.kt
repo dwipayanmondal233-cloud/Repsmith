@@ -22,6 +22,7 @@ import java.util.Locale
 
 object RunState {
     var workout: Workout? = null
+    var custom: Workout? = null
 }
 
 data class Step(

@@ -141,7 +141,9 @@ class WorkoutActivity : Activity() {
     private fun forge() {
         head.text = "Heating the forge..."
         try {
-            val w = Generator.forge(Store.loadSettings(this), Store.loadLevels(this))
+            val cw = RunState.custom
+            val w = if (intent.getBooleanExtra("custom", false) && cw != null) cw
+            else Generator.forge(Store.loadSettings(this), Store.loadLevels(this))
             current = w
             currentText = w.toText()
             body.text = currentText

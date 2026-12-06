@@ -54,6 +54,14 @@
             android:name=".CustomExercisesActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".MyWorkoutsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".WorkoutBuilderActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
