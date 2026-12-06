@@ -334,7 +334,7 @@ class RunActivity : Activity() {
     private fun beginPrep() {
         unit.text = "get ready"
         mainBtn.text = "SKIP PREP"
-        speak("Get ready")
+  
         startTimer(prepSec(), M_PREP)
     }
 
@@ -405,6 +405,7 @@ class RunActivity : Activity() {
                 ring.update(1f, cGreen)
                 mainBtn.text = "START"
                 speak("${s.name}. ${s.seconds} seconds. ${s.info}")
+                beginPrep()
             }
             REPS -> {
                 big.textSize = 38f
