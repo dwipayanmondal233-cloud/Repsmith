@@ -104,6 +104,8 @@ class RunActivity : Activity() {
     private var timerTotal = 1
     private var pausedLeft = 0L
     private var lastShown = -1
+    private var gen = 0
+    private var shownAt = 0L
 
     private val logged = ArrayList<LogEntry>()
     private var saved = false
@@ -211,9 +213,10 @@ class RunActivity : Activity() {
 
     // ---------- sound, voice, buzz ----------
 
-    private fun speak(text: String) {
+    private fun speak(text: String, add: Boolean = false) {
         if (!sound || !ttsReady) return
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "repsmith")
+        val q = if (add) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
+        tts?.speak(text, q, null, "repsmith")
     }
 
     private fun beep(ms: Int) {
@@ -231,52 +234,58 @@ class RunActivity : Activity() {
         }
     }
 
-    // ---------- timer (uses the phone clock) ----------
+    // ---------- timer (phone clock, one id per run) ----------
 
-    private val poll = object : Runnable {
-        override fun run() {
-            if (!running) return
-            val left = timerEnd - SystemClock.elapsedRealtime()
-            if (left <= 0L) {
-                running = false
-                ring.update(0f, cGreen)
-                onTimerDone()
-                return
+    private fun launchPoll() {
+        handler.removeCallbacksAndMessages(null)
+        gen++
+        val my = gen
+        val r = object : Runnable {
+            override fun run() {
+                if (my != gen || !running) return
+                val left = timerEnd - SystemClock.elapsedRealtime()
+                if (left <= 0L) {
+                    running = false
+                    ring.update(0f, cGreen)
+                    onTimerDone()
+                    return
+                }
+                val secs = ((left + 999L) / 1000L).toInt()
+                val col = when (mode) {
+                    M_PREP -> cCyan
+                    M_REST -> cViolet
+                    else -> if (secs <= 5) cRed else cGreen
+                }
+                if (secs != lastShown) {
+                    lastShown = secs
+                    big.text = secs.toString()
+                    big.setTextColor(col)
+                    onSecond(secs)
+                }
+                ring.update(left.toFloat() / (timerTotal * 1000f), col)
+                handler.postDelayed(this, 50)
             }
-            val secs = ((left + 999L) / 1000L).toInt()
-            val col = when (mode) {
-                M_PREP -> cCyan
-                M_REST -> cViolet
-                else -> if (secs <= 5) cRed else cGreen
-            }
-            if (secs != lastShown) {
-                lastShown = secs
-                big.text = secs.toString()
-                big.setTextColor(col)
-                onSecond(secs)
-            }
-            ring.update(left.toFloat() / (timerTotal * 1000f), col)
-            handler.postDelayed(this, 50)
         }
+        handler.post(r)
     }
 
     private fun startTimer(sec: Int, m: Int) {
         mode = m
         timerTotal = maxOf(1, sec)
-        timerEnd = SystemClock.elapsedRealtime() + sec * 1000L
+        timerEnd = SystemClock.elapsedRealtime() + timerTotal * 1000L
         lastShown = -1
         running = true
         paused = false
         pauseBtn.text = "PAUSE"
-        handler.removeCallbacks(poll)
-        handler.post(poll)
+        launchPoll()
     }
 
     private fun stopTimer() {
         running = false
         paused = false
         mode = M_IDLE
-        handler.removeCallbacks(poll)
+        gen++
+        handler.removeCallbacksAndMessages(null)
         pauseBtn.text = "PAUSE"
     }
 
@@ -286,13 +295,13 @@ class RunActivity : Activity() {
             paused = false
             running = true
             pauseBtn.text = "PAUSE"
-            handler.removeCallbacks(poll)
-            handler.post(poll)
+            launchPoll()
         } else if (running) {
             pausedLeft = maxOf(0L, timerEnd - SystemClock.elapsedRealtime())
             running = false
             paused = true
-            handler.removeCallbacks(poll)
+            gen++
+            handler.removeCallbacksAndMessages(null)
             pauseBtn.text = "RESUME"
             tts?.stop()
         }
@@ -332,18 +341,18 @@ class RunActivity : Activity() {
     }
 
     private fun beginPrep() {
-        unit.text = "get ready"
+        unit.text = "GET READY"
         mainBtn.text = "SKIP PREP"
-  
+        speak("Get ready", true)
         startTimer(prepSec(), M_PREP)
     }
 
     private fun beginHold(s: Step) {
-        unit.text = "hold"
-        mainBtn.text = "SKIP"
+        unit.text = "GO! hold"
+        mainBtn.text = "HOLDING"
         beep(500)
         vibrate(150)
-        speak("Go")
+        speak("Start")
         startTimer(s.seconds, M_HOLD)
     }
 
@@ -368,6 +377,7 @@ class RunActivity : Activity() {
     private fun show(i: Int) {
         stopTimer()
         idx = i
+        shownAt = SystemClock.elapsedRealtime()
         if (i >= steps.size) {
             finished = true
             saveSession()
@@ -401,9 +411,7 @@ class RunActivity : Activity() {
             HOLD -> {
                 big.textSize = 72f
                 big.text = s.seconds.toString()
-                unit.text = "seconds"
                 ring.update(1f, cGreen)
-                mainBtn.text = "START"
                 speak("${s.name}. ${s.seconds} seconds. ${s.info}")
                 beginPrep()
             }
@@ -497,12 +505,14 @@ class RunActivity : Activity() {
             finish()
             return
         }
+        if (SystemClock.elapsedRealtime() - shownAt < 700L) return
+        if (idx >= steps.size) return
         val s = steps[idx]
-        if (s.kind == HOLD && mode == M_IDLE) {
-            beginPrep()
-        } else if (s.kind == HOLD && mode == M_PREP) {
-            beginHold(s)
-        } else if (s.kind == REPS) {
+        if (s.kind == HOLD) {
+            if (mode == M_PREP) beginHold(s)
+            return
+        }
+        if (s.kind == REPS) {
             val n = s.reps.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
             logged.add(LogEntry(s.name, n, false))
             next()
@@ -585,7 +595,7 @@ class RunActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         )
         big = tv(72f, "#E6F1F5", true)
-        unit = tv(15f, "#8FA3B0", false)
+        unit = tv(15f, "#8FA3B0", true)
         inner.addView(big)
         inner.addView(unit)
         frame.addView(inner)
@@ -628,7 +638,8 @@ class RunActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        handler.removeCallbacks(poll)
+        gen++
+        handler.removeCallbacksAndMessages(null)
         tts?.stop()
         tts?.shutdown()
         tone?.release()
